@@ -33,24 +33,21 @@
 </head>
 <body>
 <main class="shell">
-  <div class="logo">SIBER <small>QR ATTENDANCE CAMERA - v2.3</small></div>
+  <div class="logo">SIBER <small>QR ATTENDANCE CAMERA - v2.3.1</small></div>
   <h1>Scanner QR Anggota</h1>
   <p class="sub">Arahkan kartu QR anggota ke kamera perangkat. Hasil scan dikirim kembali ke halaman SIBER untuk dicatat sebagai <strong>Hadir</strong>.</p>
   <section class="card">
     <div id="reader" aria-label="Kamera untuk membaca QR"></div>
     <div class="controls">
-      <button type="button" class="primary" id="startBtn" onclick="startScanner()">Mulai Kamera</button>
-      <button type="button" class="secondary" id="stopBtn" onclick="stopScanner()" disabled>Hentikan</button>
       <label class="secondary" for="imageFile" style="margin:0;padding:12px 15px;border-radius:9px;cursor:pointer;font-weight:700">Scan dari Foto</label>
       <input id="imageFile" type="file" accept="image/*" onchange="readQrFile(event)" style="display:none">
     </div>
-    <div id="message" class="message" role="status" aria-live="polite">Tekan "Mulai Kamera", lalu izinkan akses kamera saat browser meminta.</div>
+    <div id="message" class="message" role="status" aria-live="polite">Mempersiapkan kamera...</div>
     <div class="hidden" id="fallback">
       <label for="rawQr">Koneksi ke SIBER tidak tersedia - salin hasil ini ke kolom Scan QR di SIBER</label>
       <input id="rawQr" class="field" type="text" readonly>
       <button type="button" class="secondary" onclick="copyResult()" style="margin-top:9px">Salin Hasil QR</button>
     </div>
-    <div class="caption">Halaman ini harus di-host sebagai website HTTPS mandiri (contohnya GitHub Pages atau Cloudflare Pages). Tidak perlu izin kamera di Google Apps Script. QR hanya diproses di perangkat dan dikirim ke jendela SIBER yang membukanya.</div>
   </section>
 </main>
 <script>
@@ -90,8 +87,6 @@
         }
       }, onScanned);
       running = true;
-      document.getElementById('startBtn').disabled = true;
-      document.getElementById('stopBtn').disabled = false;
       message('Kamera aktif. Arahkan QR anggota ke bingkai.');
     } catch (e) {
       message('Kamera tidak bisa dibuka: ' + (e && e.message ? e.message : String(e)) + '. Cek izin kamera atau pilih perangkat lain.', 'error');
@@ -102,8 +97,6 @@
       try { await reader.stop(); } catch (_) {}
     }
     running = false;
-    document.getElementById('startBtn').disabled = false;
-    document.getElementById('stopBtn').disabled = true;
     message('Kamera dihentikan.');
   }
   function onScanned(payload) {
@@ -163,7 +156,7 @@
     event.target.value = '';
     if (!file) return;
     if (typeof Html5Qrcode !== 'function') return message('Pustaka pemindai tidak tersedia.', 'error');
-    if (running) await stopScanner();
+    if (running) { try { await stopScanner(); } catch(_) {} }
     const instance = reader || new Html5Qrcode('reader', {formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE]});
     reader = instance;
     try {const qr = await instance.scanFile(file,true); transmittingFile(qr);}
@@ -174,6 +167,10 @@
     try {await navigator.clipboard.writeText(document.getElementById('rawQr').value);message('Hasil QR disalin. Kembali ke SIBER dan tempel di kolom scan.', 'success');}
     catch (_) {document.getElementById('rawQr').select();message('Pilih dan salin hasil QR secara manual.', 'error');}
   }
+
+  window.addEventListener('load', () => {
+    setTimeout(() => { startScanner(); }, 120);
+  });
 </script>
 </body>
 </html>
